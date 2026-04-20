@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="Análisis de datos Excel con metodología PRISM ETL - Identifica columnas, tipos de datos y sugiere acciones de limpieza">
+  <title>Análisis Excel - Metodología PRISM ETL</title>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- External Libraries -->
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>📊 Análisis de Datos Excel</h1>
+      <p>Metodología PRISM para ETL y Limpieza de Datos</p>
+      <span class="badge">Powered by PRISM Framework</span>
+    </header>
+
+    <!-- Upload Section -->
+    <section class="upload-section">
+      <div class="upload-zone" id="upload-zone">
+        <span class="upload-icon">📁</span>
+        <h3>Arrastra tu archivo aquí</h3>
+        <p>o haz clic para seleccionar un archivo .xlsx o .csv</p>
+        <input type="file" id="file-input" class="file-input" accept=".xlsx,.csv">
+      </div>
+    </section>
+
+    <!-- Sheet Selector Modal -->
+    <div id="sheet-selector-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📋 Seleccionar Hojas de Cálculo</h3>
+          <button class="modal-close" id="modal-close-btn">✕</button>
+        </div>
+        <p style="color: var(--color-text-secondary); margin-bottom: 1rem;">
+          Este archivo contiene múltiples hojas. Selecciona las que deseas analizar:
+        </p>
+        <div id="sheet-list" class="sheet-list">
+          <!-- Sheet checkboxes will be inserted here -->
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="cancel-sheets-btn">Cancelar</button>
+          <button class="btn-primary" id="confirm-sheets-btn">Analizar Seleccionadas</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Container -->
+    <div id="results-container" class="results-container">
+
+      <!-- Summary Section -->
+      <section class="section">
+        <div class="section-header">
+          <span class="section-icon">📈</span>
+          <h2 class="section-title">Resumen General</h2>
+        </div>
+        <div id="summary-grid" class="summary-grid">
+          <!-- Summary cards will be inserted here -->
+        </div>
+      </section>
+
+      <!-- Insights Section (NEW) -->
+      <section class="section">
+        <div class="section-header">
+          <span class="section-icon">💎</span>
+          <h2 class="section-title">Estadísticas Destacadas</h2>
+        </div>
+        <div id="insights-container" class="insights-container">
+          <div class="insights-grid">
+            <!-- Insight cards will be inserted here -->
+          </div>
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h4>Distribución de Tipos de Datos</h4>
+              <canvas id="type-distribution-chart"></canvas>
+            </div>
+            <div class="chart-card">
+              <h4>Completitud por Columna</h4>
+              <canvas id="completeness-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Data Preview Section -->
+      <section class="section">
+        <div class="section-header">
+          <span class="section-icon">👁️</span>
+          <h2 class="section-title">Vista Previa de Datos</h2>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead id="data-preview-head">
+              <!-- Table headers will be inserted here -->
+            </thead>
+            <tbody id="data-preview-body">
+              <!-- Table rows will be inserted here -->
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top: 1rem; color: var(--color-text-muted); font-size: 0.875rem;">
+          Mostrando las primeras 10 filas
+        </p>
+      </section>
+
+      <!-- Column Analysis Section -->
+      <section class="section">
+        <div class="section-header">
+          <span class="section-icon">🔍</span>
+          <h2 class="section-title">Análisis de Columnas</h2>
+        </div>
+        <div id="columns-grid" class="columns-grid">
+          <!-- Column cards will be inserted here -->
+        </div>
+      </section>
+
+      <!-- ETL Suggestions Section -->
+      <section class="section">
+        <div class="section-header">
+          <span class="section-icon">💡</span>
+          <h2 class="section-title">Sugerencias ETL (Metodología PRISM)</h2>
+        </div>
+        <p style="color: var(--color-text-secondary); margin-bottom: 1.5rem;">
+          Basado en los principios PRISM: Data Profiling, Quality Rules, Missing Value Handling,
+          Duplicate Detection, Standardization, Validation, Outlier Detection, y Documentation.
+        </p>
+        <div id="suggestions-list" class="suggestions-list">
+          <!-- Suggestion cards will be inserted here -->
+        </div>
+      </section>
+
+      <!-- Q&A Section (NEW) -->
+      <section class="section">
+        <div class="section-header">
+          <span class="section-icon">💬</span>
+          <h2 class="section-title">Preguntas y Respuestas</h2>
+        </div>
+        <p style="color: var(--color-text-secondary); margin-bottom: 1rem;">
+          Haz preguntas sobre tus datos y obtén respuestas instantáneas basadas en el análisis.
+        </p>
+        <div class="qa-container">
+          <div id="qa-chat" class="qa-chat">
+            <div class="qa-message qa-assistant">
+              <div class="qa-avatar">🤖</div>
+              <div class="qa-content">
+                <p>¡Hola! Estoy aquí para ayudarte a entender tus datos. Puedes preguntarme sobre:</p>
+                <ul>
+                  <li>Estadísticas de columnas (promedio, máximo, mínimo)</li>
+                  <li>Calidad de datos (valores faltantes, duplicados)</li>
+                  <li>Información general del dataset</li>
+                  <li>Sugerencias de limpieza</li>
+                  <li><strong>Conteos específicos:</strong> "¿Cuántos reprobados en Matemáticas?"</li>
+                  <li><strong>Análisis comparativo:</strong> "¿Cuál es la materia con más reprobados?"</li>
+                  <li><strong>Top valores:</strong> "¿Cuáles son las mejores notas?"</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="qa-input-container">
+            <input type="text" id="qa-input" class="qa-input"
+              placeholder="Escribe tu pregunta aquí... (ej: ¿Cuántos reprobados hay en Matemáticas?)">
+            <button id="qa-send-btn" class="qa-send-btn">
+              <span>Enviar</span>
+              <span class="qa-send-icon">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script src="app.js"></script>
+</body>
+
+</html>
